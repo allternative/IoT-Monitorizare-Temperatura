@@ -1,6 +1,6 @@
 # Monitorizare de la distanță a temperaturii
 
-Proiect sincretic 1A · Sisteme cu microcontrolere și IoT industriale · Tema 5
+Proiect sincretic · Sisteme cu microcontrolere și IoT industriale
 
 Un ESP32 simulat în Wokwi citește temperatura de la un DHT22 și o publică prin MQTT. Node-RED validează datele și le salvează în SQLite. Pagina web prezintă evoluția temperaturii, minima, media și maxima ultimelor 30 de citiri.
 
