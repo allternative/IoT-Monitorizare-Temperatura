@@ -1,0 +1,265 @@
+[
+  {
+    "id": "aa01",
+    "type": "tab",
+    "label": "Temperatura camerei"
+  },
+  {
+    "id": "aa02",
+    "type": "mqtt-broker",
+    "name": "Mosquitto public",
+    "broker": "test.mosquitto.org",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "aa03",
+    "type": "sqlitedb",
+    "db": "temperaturi.db",
+    "mode": "RWC"
+  },
+  {
+    "id": "bb1",
+    "type": "inject",
+    "z": "aa01",
+    "name": "Inițializare",
+    "x": 130,
+    "y": 60,
+    "wires": [
+      [
+        "bb2"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": true,
+    "onceDelay": 0.1,
+    "payload": "",
+    "payloadType": "str",
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "bb2",
+    "type": "sqlite",
+    "z": "aa01",
+    "name": "Creare tabel",
+    "x": 390,
+    "y": 60,
+    "wires": [
+      []
+    ],
+    "mydb": "aa03",
+    "sqlquery": "fixed",
+    "sql": "CREATE TABLE IF NOT EXISTS masuratori(id INTEGER PRIMARY KEY, primit_utc TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, temperatura_c REAL NOT NULL CHECK(temperatura_c BETWEEN -40 AND 80))"
+  },
+  {
+    "id": "bb3",
+    "type": "mqtt in",
+    "z": "aa01",
+    "name": "ESP32",
+    "x": 130,
+    "y": 140,
+    "wires": [
+      [
+        "bb4"
+      ]
+    ],
+    "topic": "ps1a/71c39bd5/camera1/temperatura",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "aa02"
+  },
+  {
+    "id": "bb4",
+    "type": "function",
+    "z": "aa01",
+    "name": "Validare",
+    "x": 390,
+    "y": 160,
+    "wires": [
+      [
+        "bb5"
+      ]
+    ],
+    "outputs": 1,
+    "func": "const s=String(msg.payload).trim();\nif(!/^-?\\d+(\\.\\d+)?$/.test(s) || Number(s)<-40 || Number(s)>80){\n node.warn(\"Valoare respinsă\"); return null;\n}\nmsg.params={$t:Number(s)};\nreturn msg;"
+  },
+  {
+    "id": "bb5",
+    "type": "sqlite",
+    "z": "aa01",
+    "name": "Salvare",
+    "x": 610,
+    "y": 160,
+    "wires": [
+      []
+    ],
+    "mydb": "aa03",
+    "sqlquery": "prepared",
+    "sql": "INSERT INTO masuratori(temperatura_c) VALUES ($t)"
+  },
+  {
+    "id": "bb6",
+    "type": "inject",
+    "z": "aa01",
+    "name": "Test 23.5",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "bb4"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "23.5",
+    "payloadType": "str",
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "bb7",
+    "type": "inject",
+    "z": "aa01",
+    "name": "Test 30",
+    "x": 130,
+    "y": 250,
+    "wires": [
+      [
+        "bb4"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "30",
+    "payloadType": "str",
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "bb8",
+    "type": "inject",
+    "z": "aa01",
+    "name": "Test 31.5",
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "bb4"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "31.5",
+    "payloadType": "str",
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "bb9",
+    "type": "inject",
+    "z": "aa01",
+    "name": "Test abc",
+    "x": 130,
+    "y": 350,
+    "wires": [
+      [
+        "bb4"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "abc",
+    "payloadType": "str",
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "bb10",
+    "type": "http in",
+    "z": "aa01",
+    "name": "/temperatura",
+    "x": 130,
+    "y": 440,
+    "wires": [
+      [
+        "bb11"
+      ]
+    ],
+    "url": "/temperatura",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": ""
+  },
+  {
+    "id": "bb11",
+    "type": "sqlite",
+    "z": "aa01",
+    "name": "Ultimele 30",
+    "x": 350,
+    "y": 440,
+    "wires": [
+      [
+        "bb12"
+      ]
+    ],
+    "mydb": "aa03",
+    "sqlquery": "fixed",
+    "sql": "SELECT * FROM masuratori ORDER BY id DESC LIMIT 30"
+  },
+  {
+    "id": "bb12",
+    "type": "function",
+    "z": "aa01",
+    "name": "Pagina web",
+    "x": 560,
+    "y": 440,
+    "wires": [
+      [
+        "bb13"
+      ]
+    ],
+    "outputs": 1,
+    "func": "// Node-RED • Pagina web • On Message\n// SQLite păstrează timpul UTC. Conversia se face doar la afișare.\nconst zone = 'Europe/Bucharest';\nconst clock = new Intl.DateTimeFormat('ro-RO', {\n  timeZone:zone, hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'\n});\nconst calendar = new Intl.DateTimeFormat('ro-RO', {\n  timeZone:zone, day:'2-digit', month:'2-digit', year:'numeric'\n});\nconst rows = msg.payload.map(r => ({\n  t: Date.parse(String(r.primit_utc).replace(' ','T')+'Z'),\n  v: Number(r.temperatura_c)\n})).filter(r => Number.isFinite(r.t) && Number.isFinite(r.v)).slice(0,30);\nconst last = rows[0], n = rows.length, limit = 30;\nconst stale = last && Date.now()-last.t > 30000;\nconst values = rows.map(r=>r.v);\nconst fmt = v => v.toFixed(1).replace('.',',');\nconst temp = v => fmt(v)+' °C';\nconst badge = v => v>limit ? '<span class=\"pill high\">Alertă</span>' : '<span class=\"pill ok\">Normal</span>';\nconst stats = n ? [Math.min(...values),values.reduce((a,b)=>a+b,0)/n,Math.max(...values)] : [];\nconst stamp = t => calendar.format(t)+' · '+clock.format(t);\nfunction chart() {\n  if(!n) return '<p class=\"empty\">Graficul va apărea după prima măsurătoare.</p>';\n  const pts=rows.slice().reverse();\n  const a=Math.min(...pts.map(r=>r.t)), b=Math.max(...pts.map(r=>r.t));\n  const lo=Math.min(limit,...values), hi=Math.max(limit,...values);\n  const step=[1,2,5,10,20,25,30].find(s=>s>=(hi-lo)/5);\n  const low=Math.floor((lo-step*0.4)/step)*step, top=Math.ceil((hi+step*0.4)/step)*step;\n  const x=t=>b===a?518:54+928*(t-a)/(b-a);\n  const y=v=>16+186*(top-v)/(top-low);\n  let lines='', ticks='';\n  for(let v=low;v<=top;v+=step) {\n    lines+='<path d=\"M54 '+y(v)+'H982\" stroke=\"#dce6f1\"/><text x=\"42\" y=\"'+(y(v)+5)+'\" text-anchor=\"end\">'+v+'°</text>';\n  }\n  const count=Math.min(5,n-1,Math.floor((b-a)/1000));\n  for(let i=0;i<=count;i++){\n    const t=count?a+Math.round(i*(b-a)/count):a;\n    const anchor=!count?'middle':i===0?'start':i===count?'end':'middle';\n    ticks+='<text x=\"'+x(t)+'\" y=\"229\" text-anchor=\"'+anchor+'\">'+clock.format(t)+'</text>';\n  }\n  const path=pts.map(r=>x(r.t)+','+y(r.v)).join(' ');\n  return `<div class=\"plot\"><svg viewBox=\"0 0 1000 244\" role=\"img\" aria-label=\"Temperatura în grade Celsius în funcție de ora recepției în România\">\n  <defs><linearGradient id=\"fade\" x2=\"0\" y2=\"1\"><stop stop-color=\"#3683ef\" stop-opacity=\".23\"/><stop offset=\"1\" stop-color=\"#3683ef\" stop-opacity=\".02\"/></linearGradient></defs>\n  ${lines}${ticks}\n  <polygon points=\"${x(pts[0].t)},202 ${path} ${x(last.t)},202\" fill=\"url(#fade)\"/>\n  <path d=\"M54 ${y(limit)}H982\" stroke=\"#d0523d\" stroke-width=\"2\" stroke-dasharray=\"7 6\"/>\n  <polyline points=\"${path}\" fill=\"none\" stroke=\"#2167cb\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/>\n  ${pts.map(r=>`<circle cx=\"${x(r.t)}\" cy=\"${y(r.v)}\" r=\"5.5\" fill=\"${r.v>limit?'#ce432b':'#2167cb'}\" stroke=\"white\" stroke-width=\"2\"><title>${stamp(r.t)} · ${temp(r.v)}</title></circle>`).join('')}\n  </svg></div>`;\n}\nmsg.headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'};\nmsg.payload=`<!doctype html>\n<html lang=\"ro\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Temperatura camerei</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f1f6fc;color:#122f53;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}\nmain{width:min(1080px,94%);margin:32px auto}header,.row,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\nh1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,34px);letter-spacing:-1px}h2{font-size:19px}\nsmall,.muted,.legend{color:#516989;font-size:14px}.tag{color:#215ea9;text-transform:uppercase;font-size:12px;letter-spacing:1.6px;font-weight:750}\n.cards{display:grid;grid-template-columns:1.65fr repeat(3,1fr);gap:14px;margin-top:22px}\narticle,section{background:white;border:1px solid #dce6f3;border-radius:17px;padding:21px}\nsection{margin-top:18px}article{display:flex;flex-direction:column;justify-content:center;gap:7px}\narticle strong{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;white-space:nowrap}\n.hero{background:#154988;color:white;border:0}.hero strong{font-size:38px}.hero small{color:#e2efff}\n.pill{display:inline-flex;align-items:center;gap:7px;border-radius:18px;padding:4px 11px;font-size:13px;font-weight:700}\n.pill:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}\n.high{color:#ad321d;background:#ffe5df}.ok{color:#08634b;background:#d7f7e9}\n.warn{background:#fff0cd;color:#794505;padding:12px 18px;border-radius:12px;margin-top:12px}\n.legend{gap:20px}.legend span:before{content:'';display:inline-block;width:22px;border-top:3px solid #2167cb;vertical-align:middle;margin-right:6px}\n.legend span+span:before{border-top:2px dashed #d0523d}\n.plot{overflow:auto;margin-top:13px}svg{display:block;width:100%;min-width:540px;fill:#486383;font:15px system-ui}\ntable{width:100%;border-collapse:collapse;text-align:left;margin-top:15px}th,td{padding:10px 14px;border-bottom:1px solid #e6edf6}\nth{background:#e5f0ff;font-size:14px;color:#234e85}td:last-child,th:last-child{text-align:right}\ntr.alert{background:#fff7f4}tr.alert b{color:#ad321d}.empty{text-align:center;padding:35px;color:#526889}\n@media(max-width:780px){.cards{grid-template-columns:repeat(3,1fr);gap:6px}.hero{grid-column:1/-1}article,section{padding:12px}article strong{font-size:clamp(16px,4.6vw,24px)}small,.legend,th,td{font-size:12px}td,th{padding:8px 3px}.pill{font-size:11px;padding:4px 7px}.plot{margin-top:18px}main{margin:16px auto}.legend{gap:10px}}\n</style></head>\n<body><main>\n<header><div><div class=\"tag\">ESP32 &nbsp; / &nbsp; DHT22</div><h1>Temperatura camerei</h1></div>\n<div class=\"muted\">Ora României · București<br><span id=\"refresh\">Actualizare la 5 secunde</span></div></header>\n${stale?'<p class=\"warn\">Date vechi · Au trecut peste 30 de secunde de la ultima recepție.</p>':''}\n<div class=\"cards\">\n<article class=\"hero\"><div class=\"row\"><small>Ultima citire</small>${last?badge(last.v):''}</div>\n<strong>${last?temp(last.v):'—'}</strong><small>${last?stamp(last.t):'Aștept date'}</small></article>\n${['Minimă','Medie','Maximă'].map((name,i)=>`<article><small>${name}</small><strong>${n?temp(stats[i]):'—'}</strong></article>`).join('')}\n</div>\n<section><div class=\"row\"><h2>Evoluția temperaturii</h2><div class=\"legend\"><span>Temperatură</span><span>Prag 30 °C</span></div></div>\n${chart()}<small>Ora recepției în România · Graficul și statisticile folosesc ${n===1?'o singură citire':n+' citiri'} (maximum 30).</small></section>\n<section><div class=\"row\"><h2>Istoricul măsurătorilor</h2><small>Alertă la peste 30 °C</small></div>\n<table><thead><tr><th>Data</th><th>Ora</th><th>Temperatură</th><th>Stare</th></tr></thead><tbody>\n${rows.map(r=>`<tr class=\"${r.v>limit?'alert':''}\"><td>${calendar.format(r.t)}</td><td>${clock.format(r.t)}</td><td><b>${temp(r.v)}</b></td><td>${badge(r.v)}</td></tr>`).join('')}\n</tbody></table></section></main>\n<script>\nasync function update(){\n try{\n  const response=await fetch(location.href,{cache:'no-store',signal:AbortSignal.timeout(8000)});\n  if(!response.ok) throw Error();\n  const fresh=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('main');\n  if(!fresh) throw Error();\n  const left=document.querySelector('.plot')?.scrollLeft||0;\n  document.querySelector('main').replaceWith(fresh);\n  if(fresh.querySelector('.plot')) fresh.querySelector('.plot').scrollLeft=left;\n }catch(e){document.getElementById('refresh').textContent='Actualizare eșuată · Date vechi';}\n setTimeout(update,5000);\n}\nsetTimeout(update,5000);\n</script></body></html>`;\nreturn msg;\n"
+  },
+  {
+    "id": "bb13",
+    "type": "http response",
+    "z": "aa01",
+    "name": "Răspuns",
+    "x": 770,
+    "y": 440,
+    "wires": [],
+    "statusCode": "",
+    "headers": {}
+  }
+]

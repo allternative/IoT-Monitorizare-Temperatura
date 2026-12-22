@@ -1,0 +1,23 @@
+// Teste fără conexiune MQTT sau acces la baza de date.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const flow = require('./flow.json');
+const byName = name => flow.find(n => n.name === name);
+const validate = new Function('msg', 'node', byName('Validare').func);
+const render = new Function('msg', byName('Pagina web').func);
+const parse = payload => validate({ payload }, { warn() {} });
+const row = (temperatura_c, primit_utc = '2026-12-22 13:24:06') => ({ temperatura_c, primit_utc });
+const html = (...payload) => render({ payload }).payload;
+const program = fs.readFileSync(path.join(__dirname,'Temp_sensor','Temp_sensor.ino'),'utf8');
+assert(program.includes('"'+byName('ESP32').topic+'"'));
+for (const value of ['abc', '', '81', '-41']) assert.equal(parse(value), null);
+for (const value of [-40, 23.5, 30, 80]) assert.equal(parse(String(value)).params.$t, value);
+assert(html().includes('Aștept date'));
+assert(html(row(30)).includes('pill ok'));
+assert(html(row(30.1)).includes('pill high'));
+assert(html(row(23.5)).includes('15:24:06'));
+assert(html(row(23.5,'2026-07-22 13:24:06')).includes('16:24:06'));
+assert(html(row(22,'2000-01-01 00:00:00')).includes('Date vechi'));
+assert(html(...[43.8,29.7,6.9,31.2,19.5,42.2].map(v=>row(v))).includes('28,9 °C'));
+console.log('Teste reușite pentru topic, validare, alertă, oră locală și statistici.');
